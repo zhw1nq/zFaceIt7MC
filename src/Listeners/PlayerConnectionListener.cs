@@ -6,11 +6,11 @@ using SwiftlyS2.Shared.GameEventDefinitions;
 using SwiftlyS2.Shared.GameEvents;
 using SwiftlyS2.Shared.Misc;
 using SwiftlyS2.Shared.Players;
-using zFaceItScoreboard7GC.Configuration;
-using zFaceItScoreboard7GC.Models;
-using zFaceItScoreboard7GC.Services;
+using zFaceIt7MC.Configuration;
+using zFaceIt7MC.Models;
+using zFaceIt7MC.Services;
 
-namespace zFaceItScoreboard7GC.Listeners;
+namespace zFaceIt7MC.Listeners;
 
 public sealed class PlayerConnectionListener
 {
@@ -67,7 +67,7 @@ public sealed class PlayerConnectionListener
         if (player != null && !player.IsFakeClient)
         {
             _fetchingPlayers.TryRemove(player.SteamID, out _);
-            _scoreboardService.ClearRuntimeFake(player.SteamID);
+            _scoreboardService.ClearRuntimeToken(player.SteamID);
             _dataService.MarkDirty();
         }
 
@@ -98,17 +98,21 @@ public sealed class PlayerConnectionListener
             }
             else
             {
-                // Both APIs failed! Protect existing cached data from being overwritten
+                var config = _configMonitor.CurrentValue;
+                var retryMinutes = Math.Max(1, config.RetryDelayMinutes);
+                var expiryHours = Math.Max(1, config.CacheExpiryHours);
+
+                // APIs failed! Protect existing cached data from being overwritten
                 if (_dataService.TryGetPlayer(steamId, out var existing) && existing != null && existing.LastFetch != DateTime.MinValue)
                 {
-                    _logger.LogWarning("[FaceIT] APIs unreachable for SteamID {SteamId}. Keeping existing cached record (Level: {Level}). Will retry in 5 minutes.", steamId, existing.FaceitLevel);
-                    existing.LastFetch = DateTime.UtcNow.AddHours(-Math.Max(1, _configMonitor.CurrentValue.CacheExpiryHours)).AddMinutes(5);
+                    _logger.LogWarning("[FaceIT] APIs unreachable for SteamID {SteamId}. Keeping existing cached record (Level: {Level}). Will retry in {Minutes} minutes.", steamId, existing.FaceitLevel, retryMinutes);
+                    existing.LastFetch = DateTime.UtcNow.AddHours(-expiryHours).AddMinutes(retryMinutes);
                 }
                 else
                 {
-                    _logger.LogWarning("[FaceIT] APIs unreachable for SteamID {SteamId} and no prior cache exists. Displaying fallback pin. Will retry in 5 minutes.", steamId);
+                    _logger.LogWarning("[FaceIT] APIs unreachable for SteamID {SteamId} and no prior cache exists. Displaying fallback pin. Will retry in {Minutes} minutes.", steamId, retryMinutes);
                     var temp = _dataService.GetOrCreate(steamId, defaultShowStatus);
-                    temp.LastFetch = DateTime.UtcNow.AddHours(-Math.Max(1, _configMonitor.CurrentValue.CacheExpiryHours)).AddMinutes(5);
+                    temp.LastFetch = DateTime.UtcNow.AddHours(-expiryHours).AddMinutes(retryMinutes);
                 }
             }
 
@@ -131,4 +135,3 @@ public sealed class PlayerConnectionListener
         }
     }
 }
-

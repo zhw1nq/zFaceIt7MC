@@ -1,6 +1,7 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace zFaceItScoreboard7GC.Models;
+namespace zFaceIt7MC.Models;
 
 public sealed class OfficialFaceitResponse
 {
@@ -9,6 +10,9 @@ public sealed class OfficialFaceitResponse
 
     [JsonPropertyName("nickname")]
     public string? Nickname { get; set; }
+
+    [JsonPropertyName("avatar")]
+    public string? Avatar { get; set; }
 
     [JsonPropertyName("games")]
     public Dictionary<string, OfficialFaceitGameData>? Games { get; set; }
@@ -86,3 +90,8 @@ public sealed class OfficialFaceitRankingResponse
     public int Position { get; set; }
 }
 
+public sealed class OfficialFaceitStatsResponse
+{
+    [JsonPropertyName("lifetime")]
+    public Dictionary<string, JsonElement>? Lifetime { get; set; }
+}

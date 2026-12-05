@@ -1,11 +1,12 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using zFaceItScoreboard7GC.Configuration;
-using zFaceItScoreboard7GC.Models;
+using zFaceIt7MC.Configuration;
+using zFaceIt7MC.Models;
 
-namespace zFaceItScoreboard7GC.Services;
+namespace zFaceIt7MC.Services;
 
 public sealed class FaceitApiService : IFaceitApiService
 {
@@ -59,34 +60,47 @@ public sealed class FaceitApiService : IFaceitApiService
         try
         {
             var config = _configMonitor.CurrentValue;
+            var sevenMc = config.SevenMcApi;
+            var hasFaceitKey = !string.IsNullOrWhiteSpace(config.FaceitApiKey);
 
-            // 1. Try Primary API (api.vhming.dev)
-            if (!string.IsNullOrWhiteSpace(config.VhmingApiKey))
+            // 1. If 7mc-api is enabled, always try 7mc-api first; fallback to Official FaceIT API on failure.
+            if (sevenMc != null && sevenMc.Enabled)
             {
-                var success = await TryFetchFromVhmingAsync(steamId, config.VhmingApiKey, record, ct).ConfigureAwait(false);
+                _logger.LogDebug("[FaceIT] 7mc-api enabled. Querying 7mc-api for SteamID {SteamId}", steamId);
+                var success = await TryFetchFrom7mcApiAsync(steamId, sevenMc, record, ct).ConfigureAwait(false);
                 if (success)
                 {
                     return record;
                 }
+
+                if (hasFaceitKey)
+                {
+                    _logger.LogWarning("[FaceIT] 7mc-api failed for SteamID {SteamId}. Falling back to Official FaceIT API.", steamId);
+                    var fallbackSuccess = await TryFetchFromOfficialFaceitAsync(steamId, config.FaceitApiBaseUrl, config.FaceitApiKey, record, ct).ConfigureAwait(false);
+                    if (fallbackSuccess)
+                    {
+                        return record;
+                    }
+                }
+
+                _logger.LogWarning("[FaceIT] Failed to retrieve data from 7mc-api (and fallback) for SteamID {SteamId}", steamId);
+                return null;
             }
 
-            // 2. Fallback to Official FaceIT API v4 if configured
-            if (!string.IsNullOrWhiteSpace(config.FaceitApiKey))
+            // 2. Default provider: Official FaceIT API v4
+            if (hasFaceitKey)
             {
-                _logger.LogDebug("[FaceIT] Attempting fallback to Official FaceIT API for SteamID {SteamId}", steamId);
-                var fallbackSuccess = await TryFetchFromOfficialFaceitAsync(steamId, config.FaceitApiKey, record, ct).ConfigureAwait(false);
-                if (fallbackSuccess)
+                var success = await TryFetchFromOfficialFaceitAsync(steamId, config.FaceitApiBaseUrl, config.FaceitApiKey, record, ct).ConfigureAwait(false);
+                if (success)
                 {
                     return record;
                 }
-            }
-            else if (string.IsNullOrWhiteSpace(config.VhmingApiKey))
-            {
-                _logger.LogWarning("[FaceIT] Neither VhmingApiKey nor FaceitApiKey is configured! Cannot fetch stats.");
+
+                _logger.LogWarning("[FaceIT] Official FaceIT API failed to retrieve data for SteamID {SteamId}", steamId);
+                return null;
             }
 
-            // Both APIs failed or unreachable
-            _logger.LogWarning("[FaceIT] Both FaceIT APIs failed to retrieve data for SteamID {SteamId}", steamId);
+            _logger.LogWarning("[FaceIT] FaceitApiKey is not configured and 7mc-api is disabled! Cannot fetch stats.");
             return null;
         }
         catch (Exception ex)
@@ -100,32 +114,45 @@ public sealed class FaceitApiService : IFaceitApiService
         }
     }
 
-    private async Task<bool> TryFetchFromVhmingAsync(
+    private async Task<bool> TryFetchFrom7mcApiAsync(
         ulong steamId,
-        string apiKey,
+        SevenMcApiConfig sevenMc,
         PlayerFaceitRecord record,
         CancellationToken ct)
     {
         try
         {
-            var url = $"https://api.vhming.dev/v1/server/faceit/player/{steamId}";
+            var baseUrl = string.IsNullOrWhiteSpace(sevenMc.Url)
+                ? "https://server.vhming.com"
+                : sevenMc.Url.Trim().TrimEnd('/');
+
+            var url = $"{baseUrl}/server/faceit/player/{steamId}";
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            request.Headers.TryAddWithoutValidation("X-API-SERVERKEY", apiKey);
+
+            if (!string.IsNullOrWhiteSpace(sevenMc.ApiKey))
+            {
+                var headerName = string.IsNullOrWhiteSpace(sevenMc.ApiKeyHeader)
+                    ? "API-SERVER-KEY"
+                    : sevenMc.ApiKeyHeader.Trim();
+                request.Headers.TryAddWithoutValidation(headerName, sevenMc.ApiKey);
+            }
+
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogWarning("[FaceIT] Primary API returned status code {StatusCode} for SteamID {SteamId}", response.StatusCode, steamId);
+                _logger.LogWarning("[FaceIT] 7mc-api returned status code {StatusCode} for SteamID {SteamId}", response.StatusCode, steamId);
                 return false;
             }
 
             var contentStream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var apiResult = await JsonSerializer.DeserializeAsync<VhmingApiResponse>(contentStream, JsonOptions, ct).ConfigureAwait(false);
+            var apiResult = await JsonSerializer.DeserializeAsync<SevenMcApiResponse>(contentStream, JsonOptions, ct).ConfigureAwait(false);
 
             if (apiResult?.Success != true || apiResult.Data == null)
             {
+                _logger.LogWarning("[FaceIT] 7mc-api returned unsuccessful payload for SteamID {SteamId}: {Message}", steamId, apiResult?.Message);
                 return false;
             }
 
@@ -133,6 +160,13 @@ public sealed class FaceitApiService : IFaceitApiService
             record.IsBanned = data.Banned;
             record.IsChallenger = data.Challenger;
             record.Nickname = data.Nickname;
+            record.FaceitId = data.FaceitId;
+            record.Avatar = data.Avatar;
+            record.Kd = data.Kd;
+            record.WinRate = data.WinRate;
+            record.Matches = data.Matches;
+            record.Adr = data.Adr;
+            record.RecentResults = data.RecentResults;
 
             if (!string.IsNullOrEmpty(data.FaceitId) && data.Level.HasValue && data.Level.Value > 0)
             {
@@ -152,20 +186,25 @@ public sealed class FaceitApiService : IFaceitApiService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning("[FaceIT] Primary API request failed for SteamID {SteamId}: {Message}", steamId, ex.Message);
+            _logger.LogWarning("[FaceIT] 7mc-api request failed for SteamID {SteamId}: {Message}", steamId, ex.Message);
             return false;
         }
     }
 
     private async Task<bool> TryFetchFromOfficialFaceitAsync(
         ulong steamId,
+        string? configuredBaseUrl,
         string apiKey,
         PlayerFaceitRecord record,
         CancellationToken ct)
     {
         try
         {
-            var url = $"https://open.faceit.com/data/v4/players?game=cs2&game_player_id={steamId}";
+            var baseUrl = string.IsNullOrWhiteSpace(configuredBaseUrl)
+                ? "https://open.faceit.com/data/v4"
+                : configuredBaseUrl.Trim().TrimEnd('/');
+
+            var url = $"{baseUrl}/players?game=cs2&game_player_id={steamId}";
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -174,12 +213,7 @@ public sealed class FaceitApiService : IFaceitApiService
 
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
-                record.HasFaceitAccount = false;
-                record.FaceitLevel = 0;
-                record.FaceitElo = 0;
-                record.IsBanned = false;
-                record.IsChallenger = false;
-                record.LastFetch = DateTime.UtcNow;
+                ResetNoAccount(record);
                 return true;
             }
 
@@ -198,6 +232,8 @@ public sealed class FaceitApiService : IFaceitApiService
             }
 
             record.Nickname = apiResult.Nickname;
+            record.FaceitId = apiResult.PlayerId;
+            record.Avatar = apiResult.Avatar;
             var playerId = apiResult.PlayerId;
 
             if (apiResult.Games != null && apiResult.Games.TryGetValue("cs2", out var gameData))
@@ -206,18 +242,28 @@ public sealed class FaceitApiService : IFaceitApiService
                 record.FaceitLevel = gameData.SkillLevel;
                 record.FaceitElo = gameData.FaceitElo;
 
-                // Concurrent queries for Bans and Challenger (if Level 10) to minimize network latency
                 if (!string.IsNullOrWhiteSpace(playerId))
                 {
-                    var banTask = CheckOfficialFaceitBannedAsync(playerId, apiKey, ct);
+                    var banTask = CheckOfficialFaceitBannedAsync(baseUrl, playerId, apiKey, ct);
                     var challengerTask = (gameData.SkillLevel >= 10 && !string.IsNullOrWhiteSpace(gameData.Region))
-                        ? CheckOfficialFaceitChallengerAsync(playerId, gameData.Region, apiKey, ct)
+                        ? CheckOfficialFaceitChallengerAsync(baseUrl, playerId, gameData.Region, apiKey, ct)
                         : Task.FromResult(false);
+                    var statsTask = FetchOfficialFaceitStatsAsync(baseUrl, playerId, apiKey, ct);
 
-                    await Task.WhenAll(banTask, challengerTask).ConfigureAwait(false);
+                    await Task.WhenAll(banTask, challengerTask, statsTask).ConfigureAwait(false);
 
                     record.IsBanned = await banTask;
                     record.IsChallenger = !record.IsBanned && await challengerTask;
+
+                    var stats = await statsTask;
+                    if (stats != null)
+                    {
+                        record.Matches = stats.Matches;
+                        record.WinRate = stats.WinRate;
+                        record.Kd = stats.Kd;
+                        record.Adr = stats.Adr;
+                        record.RecentResults = stats.RecentResults;
+                    }
                 }
                 else
                 {
@@ -227,11 +273,7 @@ public sealed class FaceitApiService : IFaceitApiService
             }
             else
             {
-                record.HasFaceitAccount = false;
-                record.FaceitLevel = 0;
-                record.FaceitElo = 0;
-                record.IsBanned = false;
-                record.IsChallenger = false;
+                ResetNoAccount(record);
             }
 
             record.LastFetch = DateTime.UtcNow;
@@ -244,11 +286,27 @@ public sealed class FaceitApiService : IFaceitApiService
         }
     }
 
-    private async Task<bool> CheckOfficialFaceitBannedAsync(string playerId, string apiKey, CancellationToken ct)
+    private static void ResetNoAccount(PlayerFaceitRecord record)
+    {
+        record.HasFaceitAccount = false;
+        record.FaceitId = null;
+        record.FaceitLevel = 0;
+        record.FaceitElo = 0;
+        record.IsBanned = false;
+        record.IsChallenger = false;
+        record.Kd = null;
+        record.WinRate = null;
+        record.Matches = null;
+        record.Adr = null;
+        record.RecentResults = null;
+        record.LastFetch = DateTime.UtcNow;
+    }
+
+    private async Task<bool> CheckOfficialFaceitBannedAsync(string baseUrl, string playerId, string apiKey, CancellationToken ct)
     {
         try
         {
-            var bansUrl = $"https://open.faceit.com/data/v4/players/{playerId}/bans?offset=0&limit=10";
+            var bansUrl = $"{baseUrl}/players/{playerId}/bans?offset=0&limit=10";
             using var request = new HttpRequestMessage(HttpMethod.Get, bansUrl);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -284,11 +342,11 @@ public sealed class FaceitApiService : IFaceitApiService
         }
     }
 
-    private async Task<bool> CheckOfficialFaceitChallengerAsync(string playerId, string region, string apiKey, CancellationToken ct)
+    private async Task<bool> CheckOfficialFaceitChallengerAsync(string baseUrl, string playerId, string region, string apiKey, CancellationToken ct)
     {
         try
         {
-            var rankingUrl = $"https://open.faceit.com/data/v4/rankings/games/cs2/regions/{region}/players/{playerId}";
+            var rankingUrl = $"{baseUrl}/rankings/games/cs2/regions/{region}/players/{playerId}";
             using var request = new HttpRequestMessage(HttpMethod.Get, rankingUrl);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -311,10 +369,124 @@ public sealed class FaceitApiService : IFaceitApiService
         }
     }
 
+    private async Task<OfficialLifetimeStats?> FetchOfficialFaceitStatsAsync(string baseUrl, string playerId, string apiKey, CancellationToken ct)
+    {
+        try
+        {
+            var statsUrl = $"{baseUrl}/players/{playerId}/stats/cs2";
+            using var request = new HttpRequestMessage(HttpMethod.Get, statsUrl);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            var contentStream = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+            var statsResponse = await JsonSerializer.DeserializeAsync<OfficialFaceitStatsResponse>(contentStream, JsonOptions, ct).ConfigureAwait(false);
+            var lifetime = statsResponse?.Lifetime;
+            if (lifetime == null)
+            {
+                return null;
+            }
+
+            var result = new OfficialLifetimeStats
+            {
+                Matches = TryParseInt(lifetime, "Matches"),
+                WinRate = TryParseDouble(lifetime, "Win Rate %"),
+                Kd = TryParseDouble(lifetime, "Average K/D Ratio"),
+                Adr = TryGetString(lifetime, "ADR"),
+                RecentResults = TryParseRecentResults(lifetime, "Recent Results")
+            };
+
+            return result;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "[FaceIT] Failed to query CS2 lifetime stats for FaceIT player {PlayerId}", playerId);
+            return null;
+        }
+    }
+
+    private static int? TryParseInt(Dictionary<string, JsonElement> dict, string key)
+    {
+        if (!dict.TryGetValue(key, out var element))
+            return null;
+
+        if (element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var num))
+            return num;
+
+        if (element.ValueKind == JsonValueKind.String && int.TryParse(element.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
+            return parsed;
+
+        return null;
+    }
+
+    private static double? TryParseDouble(Dictionary<string, JsonElement> dict, string key)
+    {
+        if (!dict.TryGetValue(key, out var element))
+            return null;
+
+        if (element.ValueKind == JsonValueKind.Number && element.TryGetDouble(out var num))
+            return num;
+
+        if (element.ValueKind == JsonValueKind.String && double.TryParse(element.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
+            return parsed;
+
+        return null;
+    }
+
+    private static string? TryGetString(Dictionary<string, JsonElement> dict, string key)
+    {
+        if (!dict.TryGetValue(key, out var element))
+            return null;
+
+        return element.ValueKind switch
+        {
+            JsonValueKind.String => element.GetString(),
+            JsonValueKind.Number => element.GetRawText(),
+            _ => null
+        };
+    }
+
+    private static List<string>? TryParseRecentResults(Dictionary<string, JsonElement> dict, string key)
+    {
+        if (!dict.TryGetValue(key, out var element) || element.ValueKind != JsonValueKind.Array)
+            return null;
+
+        var results = new List<string>();
+        foreach (var item in element.EnumerateArray())
+        {
+            var raw = item.ValueKind == JsonValueKind.String ? item.GetString() : item.GetRawText();
+            if (string.IsNullOrWhiteSpace(raw))
+                continue;
+
+            var normalized = raw.Trim() switch
+            {
+                "1" => "W",
+                "0" => "L",
+                var other => other.ToUpperInvariant()
+            };
+            results.Add(normalized);
+        }
+
+        return results.Count > 0 ? results : null;
+    }
+
     public void Dispose()
     {
         _rateLimiter.Dispose();
         _httpClient.Dispose();
     }
-}
 
+    private sealed class OfficialLifetimeStats
+    {
+        public int? Matches { get; set; }
+        public double? WinRate { get; set; }
+        public double? Kd { get; set; }
+        public string? Adr { get; set; }
+        public List<string>? RecentResults { get; set; }
+    }
+}

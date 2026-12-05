@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
 
-namespace zFaceItScoreboard7GC.Models;
+namespace zFaceIt7MC.Models;
 
-public sealed class VhmingApiResponse
+public sealed class SevenMcApiResponse
 {
     [JsonPropertyName("success")]
     public bool Success { get; set; }
@@ -14,13 +14,13 @@ public sealed class VhmingApiResponse
     public string? Message { get; set; }
 
     [JsonPropertyName("data")]
-    public VhmingPlayerData? Data { get; set; }
+    public SevenMcPlayerData? Data { get; set; }
 }
 
-public sealed class VhmingPlayerData
+public sealed class SevenMcPlayerData
 {
-    [JsonPropertyName("steamId")]
-    public string? SteamId { get; set; }
+    [JsonPropertyName("steamId64")]
+    public string? SteamId64 { get; set; }
 
     [JsonPropertyName("faceitId")]
     public string? FaceitId { get; set; }
@@ -34,11 +34,8 @@ public sealed class VhmingPlayerData
     [JsonPropertyName("elo")]
     public int? Elo { get; set; }
 
-    [JsonPropertyName("banned")]
-    public bool Banned { get; set; }
-
-    [JsonPropertyName("challenger")]
-    public bool Challenger { get; set; }
+    [JsonPropertyName("avatar")]
+    public string? Avatar { get; set; }
 
     [JsonPropertyName("kd")]
     public double? Kd { get; set; }
@@ -48,5 +45,16 @@ public sealed class VhmingPlayerData
 
     [JsonPropertyName("matches")]
     public int? Matches { get; set; }
-}
 
+    [JsonPropertyName("banned")]
+    public bool Banned { get; set; }
+
+    [JsonPropertyName("challenger")]
+    public bool Challenger { get; set; }
+
+    [JsonPropertyName("adr")]
+    public string? Adr { get; set; }
+
+    [JsonPropertyName("recentResults")]
+    public List<string>? RecentResults { get; set; }
+}

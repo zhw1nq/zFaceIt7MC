@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace zFaceItScoreboard7GC.Models;
+namespace zFaceIt7MC.Models;
 
 public sealed class PlayerFaceitRecord
 {
@@ -12,6 +12,9 @@ public sealed class PlayerFaceitRecord
 
     [JsonPropertyName("hasAccount")]
     public bool HasFaceitAccount { get; set; }
+
+    [JsonPropertyName("faceitId")]
+    public string? FaceitId { get; set; }
 
     [JsonPropertyName("level")]
     public int FaceitLevel { get; set; }
@@ -28,7 +31,24 @@ public sealed class PlayerFaceitRecord
     [JsonPropertyName("nickname")]
     public string? Nickname { get; set; }
 
+    [JsonPropertyName("avatar")]
+    public string? Avatar { get; set; }
+
+    [JsonPropertyName("kd")]
+    public double? Kd { get; set; }
+
+    [JsonPropertyName("winRate")]
+    public double? WinRate { get; set; }
+
+    [JsonPropertyName("matches")]
+    public int? Matches { get; set; }
+
+    [JsonPropertyName("adr")]
+    public string? Adr { get; set; }
+
+    [JsonPropertyName("recentResults")]
+    public List<string>? RecentResults { get; set; }
+
     [JsonPropertyName("lastFetch")]
     public DateTime LastFetch { get; set; } = DateTime.MinValue;
 }
-
