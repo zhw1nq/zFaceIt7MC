@@ -2,9 +2,9 @@ using SwiftlyS2.Shared.Events;
 using SwiftlyS2.Shared.GameEventDefinitions;
 using SwiftlyS2.Shared.GameEvents;
 using SwiftlyS2.Shared.Misc;
-using zFaceItScoreboard7GC.Services;
+using zFaceIt7MC.Services;
 
-namespace zFaceItScoreboard7GC.Listeners;
+namespace zFaceIt7MC.Listeners;
 
 public sealed class GameRoundListener
 {
@@ -37,7 +37,7 @@ public sealed class GameRoundListener
     [EventListener<EventDelegates.OnMapUnload>]
     public void OnMapUnload(IOnMapUnloadEvent @event)
     {
-        // When match/map ends, clear all temporary fake faceit overrides
-        _scoreboardService.ClearAllRuntimeFakes();
+        // When match/map ends, clear all temporary custom token overrides
+        _scoreboardService.ClearAllRuntimeTokens();
     }
 }

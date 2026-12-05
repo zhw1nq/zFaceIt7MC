@@ -1,7 +1,7 @@
 using SwiftlyS2.Shared.Players;
-using zFaceItScoreboard7GC.Models;
+using zFaceIt7MC.Models;
 
-namespace zFaceItScoreboard7GC.Services;
+namespace zFaceIt7MC.Services;
 
 public interface IScoreboardService
 {
@@ -10,9 +10,9 @@ public interface IScoreboardService
     void RemoveCoin(IPlayer player);
     void RefreshPlayer(IPlayer player);
     void RefreshAllPlayers();
-    void SetRuntimeFake(ulong steamId, string fakeValue);
-    void ClearRuntimeFake(ulong steamId);
-    void ClearAllRuntimeFakes();
-    string? GetEffectiveFake(ulong steamId);
-    string GetFakeDisplayLabel(string fakeKey);
+    void SetRuntimeToken(ulong steamId, string tokenValue);
+    void ClearRuntimeToken(ulong steamId);
+    void ClearAllRuntimeTokens();
+    string? GetEffectiveToken(ulong steamId);
+    string GetTokenDisplayLabel(string tokenKey);
 }

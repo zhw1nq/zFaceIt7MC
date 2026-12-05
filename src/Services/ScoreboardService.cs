@@ -4,10 +4,10 @@ using Microsoft.Extensions.Options;
 using SwiftlyS2.Shared;
 using SwiftlyS2.Shared.Players;
 using SwiftlyS2.Shared.SchemaDefinitions;
-using zFaceItScoreboard7GC.Configuration;
-using zFaceItScoreboard7GC.Models;
+using zFaceIt7MC.Configuration;
+using zFaceIt7MC.Models;
 
-namespace zFaceItScoreboard7GC.Services;
+namespace zFaceIt7MC.Services;
 
 public sealed class ScoreboardService : IScoreboardService
 {
@@ -16,7 +16,7 @@ public sealed class ScoreboardService : IScoreboardService
     private readonly IPlayerDataService _dataService;
     private readonly ILogger<ScoreboardService> _logger;
 
-    private readonly ConcurrentDictionary<ulong, string> _runtimeFakeOverrides = new();
+    private readonly ConcurrentDictionary<ulong, string> _runtimeTokenOverrides = new();
 
     public ScoreboardService(
         ISwiftlyCore core,
@@ -30,39 +30,39 @@ public sealed class ScoreboardService : IScoreboardService
         _logger = logger;
     }
 
-    public void SetRuntimeFake(ulong steamId, string fakeValue)
+    public void SetRuntimeToken(ulong steamId, string tokenValue)
     {
-        _runtimeFakeOverrides[steamId] = fakeValue.Trim().ToLowerInvariant();
+        _runtimeTokenOverrides[steamId] = tokenValue.Trim().ToLowerInvariant();
     }
 
-    public void ClearRuntimeFake(ulong steamId)
+    public void ClearRuntimeToken(ulong steamId)
     {
-        _runtimeFakeOverrides.TryRemove(steamId, out _);
+        _runtimeTokenOverrides.TryRemove(steamId, out _);
     }
 
-    public void ClearAllRuntimeFakes()
+    public void ClearAllRuntimeTokens()
     {
-        _runtimeFakeOverrides.Clear();
+        _runtimeTokenOverrides.Clear();
     }
 
-    public string? GetEffectiveFake(ulong steamId)
+    public string? GetEffectiveToken(ulong steamId)
     {
-        if (_runtimeFakeOverrides.TryGetValue(steamId, out var runtimeFake))
-            return runtimeFake;
+        if (_runtimeTokenOverrides.TryGetValue(steamId, out var runtimeToken))
+            return runtimeToken;
 
         var config = _configMonitor.CurrentValue;
-        if (config.FakeFaceit != null && config.FakeFaceit.TryGetValue(steamId.ToString(), out var configFake))
-            return configFake.Trim().ToLowerInvariant();
+        if (config.CustomTokenOverrides != null && config.CustomTokenOverrides.TryGetValue(steamId.ToString(), out var configToken))
+            return configToken.Trim().ToLowerInvariant();
 
         return null;
     }
 
-    public string GetFakeDisplayLabel(string fakeKey)
+    public string GetTokenDisplayLabel(string tokenKey)
     {
-        if (string.IsNullOrWhiteSpace(fakeKey))
+        if (string.IsNullOrWhiteSpace(tokenKey))
             return "Unknown";
 
-        var trimmed = fakeKey.Trim();
+        var trimmed = tokenKey.Trim();
         var config = _configMonitor.CurrentValue;
 
         if (config.CustomTokens != null)
@@ -110,35 +110,35 @@ public sealed class ScoreboardService : IScoreboardService
         if (!record.ShowFaceitLevel)
             return 0;
 
-        // Check if there is a fake FaceIT override (command or config)
-        var fake = GetEffectiveFake(record.SteamId);
-        if (!string.IsNullOrEmpty(fake))
+        // Check if there is a custom token override (command or config)
+        var customToken = GetEffectiveToken(record.SteamId);
+        if (!string.IsNullOrEmpty(customToken))
         {
-            if (fake == "ban" || fake == "banned")
+            if (customToken == "ban" || customToken == "banned")
                 return config.BannedCoinId;
 
-            if (fake == "challenger")
+            if (customToken == "challenger")
                 return config.ChallengerCoinId;
 
-            if (fake == "null" || fake == "unranked" || fake == "none")
+            if (customToken == "null" || customToken == "unranked" || customToken == "none")
                 return config.NullCoinId;
 
-            if (config.LevelCoins.TryGetValue(fake, out var fakeLevelCoin))
-                return fakeLevelCoin;
+            if (config.LevelCoins.TryGetValue(customToken, out var tokenLevelCoin))
+                return tokenLevelCoin;
 
             if (config.CustomTokens != null)
             {
                 foreach (var kvp in config.CustomTokens)
                 {
-                    if (string.Equals(kvp.Key, fake, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(kvp.Value.Name, fake, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(kvp.Key, customToken, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(kvp.Value.Name, customToken, StringComparison.OrdinalIgnoreCase))
                     {
                         return kvp.Value.Id;
                     }
                 }
             }
 
-            if (int.TryParse(fake, out var directCoinId) && directCoinId > 0)
+            if (int.TryParse(customToken, out var directCoinId) && directCoinId > 0)
                 return directCoinId;
 
             return config.NullCoinId;
