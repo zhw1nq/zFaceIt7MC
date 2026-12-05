@@ -204,7 +204,7 @@ public sealed class FaceitLookupMenuService : IFaceitLookupMenuService
 
         var colors = _configMonitor.CurrentValue.LookupColors;
         var prefix = _translationHelper.GetPlayerString(viewer, "menu_detail_elo_prefix");
-        var eloColor = ResolveRecordColor(record, colors);
+        var eloColor = ResolveEloColor(record, colors);
 
         return
         [
@@ -399,6 +399,14 @@ public sealed class FaceitLookupMenuService : IFaceitLookupMenuService
 
         if (record.IsBanned)
             return colors.Banned;
+
+        return ResolveEloColor(record, colors);
+    }
+
+    private static string ResolveEloColor(PlayerFaceitRecord? record, LookupColorsConfig colors)
+    {
+        if (record == null || record.LastFetch == DateTime.MinValue)
+            return colors.Unranked;
 
         if (record.IsChallenger)
             return colors.Challenger;
