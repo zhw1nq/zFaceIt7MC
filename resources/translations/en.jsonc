@@ -1,5 +1,5 @@
 {
-  "prefix": "[GOLD]7MC [SILVER]» ",
+  "prefix": "[GOLD]7MC [SILVER]» [DEFAULT]",
   "level_enabled": "Level display [green]enabled[DEFAULT].",
   "level_disabled": "Level display [red]disabled[DEFAULT].",
   "level_info": "Your FaceIT level: [LIME]{0}[DEFAULT]",

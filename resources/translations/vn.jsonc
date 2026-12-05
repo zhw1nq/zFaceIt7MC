@@ -1,5 +1,5 @@
 {
-  "prefix": "[GOLD]7MC [SILVER]» ",
+  "prefix": "[GOLD]7MC [SILVER]» [DEFAULT]",
   "level_enabled": "Hiển thị huy hiệu FaceIT [green]đã bật[DEFAULT].",
   "level_disabled": "Hiển thị huy hiệu FaceIT [red]đã tắt[DEFAULT].",
   "level_info": "Level FaceIT của bạn: [LIME]{0}[DEFAULT]",
