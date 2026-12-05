@@ -1,16 +1,25 @@
 {
   // FaceIT Scoreboard Configuration (SwiftlyS2 - CS2)
-  // Plugin: zFaceItScoreboard7GC
+  // Plugin: zFaceIt7MC
   "FaceIT": {
     // -------------------------------------------------------------
-    // API Authentication
+    // API Authentication & Provider Selection
     // -------------------------------------------------------------
-    // Primary API Server Key for https://api.vhming.dev (Header: X-API-SERVERKEY)
-    "VhmingApiKey": "",
-
-    // Fallback Official FaceIT API Key from https://developers.faceit.com/ (Header: Authorization Bearer)
-    // Used if api.vhming.dev is unreachable or encounters an error
+    // Default Official FaceIT API Key from https://developers.faceit.com/ (Header: Authorization Bearer)
+    // Used by default when 7mc-api.Enabled is false, and as a fallback if 7mc-api fails.
     "FaceitApiKey": "",
+
+    // Base URL for Official FaceIT Data API v4
+    "FaceitApiBaseUrl": "https://open.faceit.com/data/v4",
+
+    // Custom 7MC API Configuration (formerly vhming-api)
+    // If Enabled is true, 7mc-api is always tried first; falls back to Official FaceIT API on error/unreachable.
+    "7mc-api": {
+      "Enabled": false,
+      "Url": "https://server.vhming.com",
+      "ApiKey": "",
+      "ApiKeyHeader": "API-SERVER-KEY"
+    },
 
     // HTTP request timeout in seconds
     "RequestTimeoutSeconds": 8,
@@ -49,7 +58,7 @@
     // -------------------------------------------------------------
     // Define custom token badges with their item Id and display Name.
     // NOTE: Regular players connecting via FaceIT API will NEVER receive these tokens.
-    // They are EXCLUSIVE and can only be assigned via !fake-faceit command or FakeFaceit config below!
+    // They are EXCLUSIVE and can only be assigned via !custom-token command or CustomTokenOverrides config below!
     "CustomTokens": {
       "lycaon": {
         "Id": 1016,
@@ -73,18 +82,50 @@
     // Player Options & Commands
     // -------------------------------------------------------------
     // If false (default), FaceIT level display is permanently enabled and players CANNOT turn it off.
-    // If true, players can use !faceit / !fl to toggle their level display.
+    // If true, players can use !faceit / !fi to toggle their level display.
     "EnableToggleCommand": false,
 
-    // -------------------------------------------------------------
-    // Fake FaceIT Override & Command
-    // -------------------------------------------------------------
-    // Permission required to use !fake-faceit command (leave empty to allow everyone or disable)
-    "FakeFaceitPermission": "admin.faceit.fake.scoreboard",
+    // Enable !faceit-lookup / !fil menu to inspect FaceIT stats of online players
+    "EnableLookupCommand": true,
 
-    // Static fake FaceIT overrides mapped by SteamID64
+    // Permission required to use !faceit-lookup / !fil (leave empty to allow everyone)
+    "LookupPermission": "",
+
+    // Maximum visible items per page in Lookup Menu (valid range: 1-5)
+    "LookupMenuMaxVisibleItems": 5,
+
+    // Play menu navigation sound effects in Lookup Menu
+    "LookupMenuPlaySound": true,
+
+    // Cooldown in seconds between manual data refreshes in Lookup Menu (default: 900s = 15 minutes)
+    "LookupRefreshCooldownSeconds": 900,
+
+    // Official FaceIT icon color palette (HEX) used in Lookup Menu
+    "LookupColors": {
+      "Level1": "#CCCCCC",
+      "Level2": "#1CE400",
+      "Level3": "#1CE400",
+      "Level4": "#FFC800",
+      "Level5": "#FFC800",
+      "Level6": "#FFC800",
+      "Level7": "#FFC800",
+      "Level8": "#FF6309",
+      "Level9": "#FF6309",
+      "Level10": "#FE1F00",
+      "Challenger": "#FFD700",
+      "Banned": "#FE1F00",
+      "Unranked": "#808080"
+    },
+
+    // -------------------------------------------------------------
+    // Custom Token Override & Command
+    // -------------------------------------------------------------
+    // Permission required to use !custom-token and !reset-token commands (leave empty to allow everyone)
+    "CustomTokenPermission": "admin.faceit.customtoken",
+
+    // Static custom token overrides mapped by SteamID64
     // Values can be: "1" to "10", "challenger", "ban", "null", or any custom token key (e.g. "lycaon", "ellen")
-    "FakeFaceit": {
+    "CustomTokenOverrides": {
       "76561199801916052": "tnim",
       "76561199048943334": "ellen",
       "76561198258827919": "lycaon",
@@ -97,6 +138,9 @@
     // Cache expiry time in hours (how long player stats remain cached before re-fetching)
     "CacheExpiryHours": 24,
 
+    // Minutes to wait before retrying failed API requests
+    "RetryDelayMinutes": 5,
+
     // Interval in seconds to auto-save dirty cache to local storage (0 = save on unload only)
     "AutoSaveIntervalSeconds": 120,
 
@@ -104,4 +148,3 @@
     "SafetyCheckIntervalSeconds": 3.0
   }
 }
-

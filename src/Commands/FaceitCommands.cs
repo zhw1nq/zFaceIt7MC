@@ -2,10 +2,10 @@ using Microsoft.Extensions.Options;
 using SwiftlyS2.Shared;
 using SwiftlyS2.Shared.Commands;
 using SwiftlyS2.Shared.Players;
-using zFaceItScoreboard7GC.Configuration;
-using zFaceItScoreboard7GC.Services;
+using zFaceIt7MC.Configuration;
+using zFaceIt7MC.Services;
 
-namespace zFaceItScoreboard7GC.Commands;
+namespace zFaceIt7MC.Commands;
 
 public sealed class FaceitCommands
 {
@@ -13,6 +13,7 @@ public sealed class FaceitCommands
     private readonly IOptionsMonitor<FaceitConfig> _configMonitor;
     private readonly IPlayerDataService _dataService;
     private readonly IScoreboardService _scoreboardService;
+    private readonly IFaceitLookupMenuService _lookupMenuService;
     private readonly ITranslationHelper _translationHelper;
 
     public FaceitCommands(
@@ -20,17 +21,19 @@ public sealed class FaceitCommands
         IOptionsMonitor<FaceitConfig> configMonitor,
         IPlayerDataService dataService,
         IScoreboardService scoreboardService,
+        IFaceitLookupMenuService lookupMenuService,
         ITranslationHelper translationHelper)
     {
         _core = core;
         _configMonitor = configMonitor;
         _dataService = dataService;
         _scoreboardService = scoreboardService;
+        _lookupMenuService = lookupMenuService;
         _translationHelper = translationHelper;
     }
 
     [Command("faceit")]
-    [CommandAlias("fl")]
+    [CommandAlias("fi")]
     public void OnFaceitCommand(ICommandContext context)
     {
         if (!context.IsSentByPlayer || context.Sender == null)
@@ -78,12 +81,53 @@ public sealed class FaceitCommands
         }
     }
 
-    [Command("fake-faceit")]
-    [CommandAlias("fakefaceit")]
-    [CommandAlias("ffl")]
-    public void OnFakeFaceitCommand(ICommandContext context)
+    [Command("faceit-lookup")]
+    [CommandAlias("fil")]
+    public void OnFaceitLookupCommand(ICommandContext context)
     {
-        if (!HasFakePermission(context))
+        if (!context.IsSentByPlayer || context.Sender == null)
+        {
+            ReplyToSender(context, "lookup_player_only");
+            return;
+        }
+
+        var player = context.Sender;
+        var config = _configMonitor.CurrentValue;
+
+        if (!config.EnableLookupCommand)
+        {
+            _ = _translationHelper.SendPlayerMessageAsync(player, "command_disabled");
+            return;
+        }
+
+        if (!HasPermission(context, config.LookupPermission))
+        {
+            _ = _translationHelper.SendPlayerMessageAsync(player, "no_permission");
+            return;
+        }
+
+        if (context.Args.Length > 0)
+        {
+            var target = FindPlayer(context.Args[0]);
+            if (target == null)
+            {
+                _ = _translationHelper.SendPlayerMessageAsync(player, "player_not_found", context.Args[0]);
+                return;
+            }
+
+            _lookupMenuService.OpenPlayerDetailMenu(player, target);
+            return;
+        }
+
+        _lookupMenuService.OpenPlayerListMenu(player);
+    }
+
+    [Command("custom-token")]
+    [CommandAlias("customtoken")]
+    [CommandAlias("ctoken")]
+    public void OnCustomTokenCommand(ICommandContext context)
+    {
+        if (!HasPermission(context, _configMonitor.CurrentValue.CustomTokenPermission))
         {
             if (context.IsSentByPlayer && context.Sender != null)
             {
@@ -95,18 +139,18 @@ public sealed class FaceitCommands
         var args = context.Args;
         if (args.Length == 0)
         {
-            ReplyToSender(context, "fake_usage");
+            ReplyToSender(context, "token_usage");
             return;
         }
 
-        // Check if clearing all: !fake-faceit clear-all or !fake-faceit all reset
+        // Check if clearing all: !custom-token clear-all or !custom-token all reset
         if (args[0].Equals("clear-all", StringComparison.OrdinalIgnoreCase) ||
             (args.Length > 1 && args[0].Equals("all", StringComparison.OrdinalIgnoreCase) &&
              (args[1].Equals("clear", StringComparison.OrdinalIgnoreCase) || args[1].Equals("reset", StringComparison.OrdinalIgnoreCase))))
         {
-            _scoreboardService.ClearAllRuntimeFakes();
+            _scoreboardService.ClearAllRuntimeTokens();
             _scoreboardService.RefreshAllPlayers();
-            ReplyToSender(context, "fake_cleared_all");
+            ReplyToSender(context, "token_cleared_all");
             return;
         }
 
@@ -122,7 +166,7 @@ public sealed class FaceitCommands
             }
             else
             {
-                context.Reply("[FaceIT] Console must specify a target player. Usage: fake-faceit <player|steamid> <status>");
+                ReplyToSender(context, "token_console_usage");
                 return;
             }
         }
@@ -139,14 +183,14 @@ public sealed class FaceitCommands
                     if (statusOrLevel.Equals("reset", StringComparison.OrdinalIgnoreCase) ||
                         statusOrLevel.Equals("clear", StringComparison.OrdinalIgnoreCase))
                     {
-                        _scoreboardService.ClearRuntimeFake(rawSteamId);
-                        ReplyToSender(context, "fake_reset", rawSteamId.ToString());
+                        _scoreboardService.ClearRuntimeToken(rawSteamId);
+                        ReplyToSender(context, "token_reset", rawSteamId.ToString());
                     }
                     else
                     {
-                        _scoreboardService.SetRuntimeFake(rawSteamId, statusOrLevel);
-                        var displayLabel = _scoreboardService.GetFakeDisplayLabel(statusOrLevel);
-                        ReplyToSender(context, "fake_success", rawSteamId.ToString(), displayLabel);
+                        _scoreboardService.SetRuntimeToken(rawSteamId, statusOrLevel);
+                        var displayLabel = _scoreboardService.GetTokenDisplayLabel(statusOrLevel);
+                        ReplyToSender(context, "token_success", rawSteamId.ToString(), displayLabel);
                     }
                     return;
                 }
@@ -159,26 +203,26 @@ public sealed class FaceitCommands
         if (statusOrLevel.Equals("reset", StringComparison.OrdinalIgnoreCase) ||
             statusOrLevel.Equals("clear", StringComparison.OrdinalIgnoreCase))
         {
-            _scoreboardService.ClearRuntimeFake(targetPlayer.SteamID);
+            _scoreboardService.ClearRuntimeToken(targetPlayer.SteamID);
             _scoreboardService.RefreshPlayer(targetPlayer);
-            ReplyToSender(context, "fake_reset", targetPlayer.Name);
+            ReplyToSender(context, "token_reset", targetPlayer.Name);
         }
         else
         {
-            _scoreboardService.SetRuntimeFake(targetPlayer.SteamID, statusOrLevel);
+            _scoreboardService.SetRuntimeToken(targetPlayer.SteamID, statusOrLevel);
             _scoreboardService.RefreshPlayer(targetPlayer);
-            var displayLabel = _scoreboardService.GetFakeDisplayLabel(statusOrLevel);
-            ReplyToSender(context, "fake_success", targetPlayer.Name, displayLabel);
+            var displayLabel = _scoreboardService.GetTokenDisplayLabel(statusOrLevel);
+            ReplyToSender(context, "token_success", targetPlayer.Name, displayLabel);
         }
     }
 
-    [Command("unfake-faceit")]
-    [CommandAlias("unfakefaceit")]
-    [CommandAlias("clearfake")]
-    [CommandAlias("unffl")]
-    public void OnUnfakeFaceitCommand(ICommandContext context)
+    [Command("reset-token")]
+    [CommandAlias("resettoken")]
+    [CommandAlias("cleartoken")]
+    [CommandAlias("untoken")]
+    public void OnResetTokenCommand(ICommandContext context)
     {
-        if (!HasFakePermission(context))
+        if (!HasPermission(context, _configMonitor.CurrentValue.CustomTokenPermission))
         {
             if (context.IsSentByPlayer && context.Sender != null)
             {
@@ -192,13 +236,13 @@ public sealed class FaceitCommands
         {
             if (context.IsSentByPlayer && context.Sender != null)
             {
-                _scoreboardService.ClearRuntimeFake(context.Sender.SteamID);
+                _scoreboardService.ClearRuntimeToken(context.Sender.SteamID);
                 _scoreboardService.RefreshPlayer(context.Sender);
-                ReplyToSender(context, "fake_reset", context.Sender.Name);
+                ReplyToSender(context, "token_reset", context.Sender.Name);
             }
             else
             {
-                context.Reply("[FaceIT] Usage: unfake-faceit <player|steamid|all>");
+                ReplyToSender(context, "token_reset_console_usage");
             }
             return;
         }
@@ -206,42 +250,40 @@ public sealed class FaceitCommands
         var targetStr = args[0];
         if (targetStr.Equals("all", StringComparison.OrdinalIgnoreCase))
         {
-            _scoreboardService.ClearAllRuntimeFakes();
+            _scoreboardService.ClearAllRuntimeTokens();
             _scoreboardService.RefreshAllPlayers();
-            ReplyToSender(context, "fake_cleared_all");
+            ReplyToSender(context, "token_cleared_all");
             return;
         }
 
         var targetPlayer = FindPlayer(targetStr);
         if (targetPlayer != null)
         {
-            _scoreboardService.ClearRuntimeFake(targetPlayer.SteamID);
+            _scoreboardService.ClearRuntimeToken(targetPlayer.SteamID);
             _scoreboardService.RefreshPlayer(targetPlayer);
-            ReplyToSender(context, "fake_reset", targetPlayer.Name);
+            ReplyToSender(context, "token_reset", targetPlayer.Name);
             return;
         }
 
         if (ulong.TryParse(targetStr, out var rawSteamId))
         {
-            _scoreboardService.ClearRuntimeFake(rawSteamId);
-            ReplyToSender(context, "fake_reset", rawSteamId.ToString());
+            _scoreboardService.ClearRuntimeToken(rawSteamId);
+            ReplyToSender(context, "token_reset", rawSteamId.ToString());
             return;
         }
 
         ReplyToSender(context, "player_not_found", targetStr);
     }
 
-    private bool HasFakePermission(ICommandContext context)
+    private bool HasPermission(ICommandContext context, string? permission)
     {
         if (!context.IsSentByPlayer || context.Sender == null)
             return true; // Server console always has permission
 
-        var config = _configMonitor.CurrentValue;
-        var perm = config.FakeFaceitPermission;
-        if (string.IsNullOrWhiteSpace(perm))
+        if (string.IsNullOrWhiteSpace(permission))
             return true; // No permission specified = permitted
 
-        return _core.Permission.PlayerHasPermission(context.Sender.SteamID, perm);
+        return _core.Permission.PlayerHasPermission(context.Sender.SteamID, permission);
     }
 
     private void ReplyToSender(ICommandContext context, string key, params object[] args)
@@ -252,8 +294,7 @@ public sealed class FaceitCommands
         }
         else
         {
-            var msg = args.Length > 0 ? _core.Localizer[key, args] : _core.Localizer[key];
-            context.Reply($"[FaceIT] {msg}");
+            context.Reply(_translationHelper.FormatConsoleMessage(key, args));
         }
     }
 

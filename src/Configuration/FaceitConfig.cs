@@ -1,14 +1,19 @@
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Configuration;
 
-namespace zFaceItScoreboard7GC.Configuration;
+namespace zFaceIt7MC.Configuration;
 
 public sealed class FaceitConfig
 {
-    [JsonPropertyName("VhmingApiKey")]
-    public string VhmingApiKey { get; set; } = "";
-
     [JsonPropertyName("FaceitApiKey")]
     public string FaceitApiKey { get; set; } = "";
+
+    [JsonPropertyName("FaceitApiBaseUrl")]
+    public string FaceitApiBaseUrl { get; set; } = "https://open.faceit.com/data/v4";
+
+    [ConfigurationKeyName("7mc-api")]
+    [JsonPropertyName("7mc-api")]
+    public SevenMcApiConfig SevenMcApi { get; set; } = new();
 
     [JsonPropertyName("RequestTimeoutSeconds")]
     public int RequestTimeoutSeconds { get; set; } = 8;
@@ -52,14 +57,35 @@ public sealed class FaceitConfig
     [JsonPropertyName("EnableToggleCommand")]
     public bool EnableToggleCommand { get; set; } = false;
 
-    [JsonPropertyName("FakeFaceitPermission")]
-    public string FakeFaceitPermission { get; set; } = "admin.faceit.fake.scoreboard";
+    [JsonPropertyName("EnableLookupCommand")]
+    public bool EnableLookupCommand { get; set; } = true;
 
-    [JsonPropertyName("FakeFaceit")]
-    public Dictionary<string, string> FakeFaceit { get; set; } = new();
+    [JsonPropertyName("LookupPermission")]
+    public string LookupPermission { get; set; } = "";
+
+    [JsonPropertyName("LookupMenuMaxVisibleItems")]
+    public int LookupMenuMaxVisibleItems { get; set; } = 5;
+
+    [JsonPropertyName("LookupMenuPlaySound")]
+    public bool LookupMenuPlaySound { get; set; } = true;
+
+    [JsonPropertyName("LookupRefreshCooldownSeconds")]
+    public int LookupRefreshCooldownSeconds { get; set; } = 900;
+
+    [JsonPropertyName("LookupColors")]
+    public LookupColorsConfig LookupColors { get; set; } = new();
+
+    [JsonPropertyName("CustomTokenPermission")]
+    public string CustomTokenPermission { get; set; } = "admin.faceit.customtoken";
+
+    [JsonPropertyName("CustomTokenOverrides")]
+    public Dictionary<string, string> CustomTokenOverrides { get; set; } = new();
 
     [JsonPropertyName("CacheExpiryHours")]
     public int CacheExpiryHours { get; set; } = 24;
+
+    [JsonPropertyName("RetryDelayMinutes")]
+    public int RetryDelayMinutes { get; set; } = 5;
 
     [JsonPropertyName("AutoSaveIntervalSeconds")]
     public int AutoSaveIntervalSeconds { get; set; } = 120;
@@ -67,4 +93,3 @@ public sealed class FaceitConfig
     [JsonPropertyName("SafetyCheckIntervalSeconds")]
     public float SafetyCheckIntervalSeconds { get; set; } = 3.0f;
 }
-
