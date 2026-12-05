@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace zFaceItScoreboard7GC.Configuration;
+namespace zFaceIt7MC.Configuration;
 
 public sealed class CustomTokenConfig
 {

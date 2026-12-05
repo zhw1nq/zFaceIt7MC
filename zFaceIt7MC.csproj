@@ -7,9 +7,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    <AssemblyName>zFaceItScoreboard7GC</AssemblyName>
+    <AssemblyName>zFaceIt7MC</AssemblyName>
     <OutputPath>$(MSBuildThisFileDirectory)build/</OutputPath>
-    <PublishDir>$(OutputPath)publish/zFaceItScoreboard7GC</PublishDir>
+    <PublishDir>$(OutputPath)publish/zFaceIt7MC</PublishDir>
     <!-- Suppress transitive package vulnerability warnings (e.g. MySqlConnector from SwiftlyS2.CS2) -->
     <NuGetAudit>false</NuGetAudit>
     <NoWarn>$(NoWarn);NU1901;NU1902;NU1903;NU1904</NoWarn>

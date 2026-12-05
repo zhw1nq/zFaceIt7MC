@@ -1,11 +1,11 @@
 using SwiftlyS2.Shared.Commands;
 
-namespace zFaceItScoreboard7GC;
+namespace zFaceIt7MC;
 
 /// <summary>
 /// This is an example that shows how to use commands.
 /// </summary>
-public partial class zFaceItScoreboard7GC
+public partial class zFaceIt7MC
 {
   public void InitializeCommands()
   {

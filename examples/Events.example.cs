@@ -1,11 +1,11 @@
 using SwiftlyS2.Shared.Misc;
 
-namespace zFaceItScoreboard7GC;
+namespace zFaceIt7MC;
 
 /// <summary>
 /// This is an example that shows how to use events.
 /// </summary>
-public partial class zFaceItScoreboard7GC
+public partial class zFaceIt7MC
 {
   public void InitializeEvents()
   {

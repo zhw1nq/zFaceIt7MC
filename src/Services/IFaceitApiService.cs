@@ -1,6 +1,6 @@
-using zFaceItScoreboard7GC.Models;
+using zFaceIt7MC.Models;
 
-namespace zFaceItScoreboard7GC.Services;
+namespace zFaceIt7MC.Services;
 
 public interface IFaceitApiService : IDisposable
 {

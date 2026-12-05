@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
-using zFaceItScoreboard7GC.Models;
+using zFaceIt7MC.Models;
 
-namespace zFaceItScoreboard7GC.Services;
+namespace zFaceIt7MC.Services;
 
 public sealed class PlayerDataService : IPlayerDataService
 {

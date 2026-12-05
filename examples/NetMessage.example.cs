@@ -2,11 +2,11 @@ using SwiftlyS2.Shared.Misc;
 using SwiftlyS2.Shared.NetMessages;
 using SwiftlyS2.Shared.ProtobufDefinitions;
 
-namespace zFaceItScoreboard7GC;
+namespace zFaceIt7MC;
 
 
 /// This is an example that shows various net message API.
-public partial class zFaceItScoreboard7GC {
+public partial class zFaceIt7MC {
 
   public void InitializeNetMessage() {
 

@@ -2,11 +2,11 @@ using SwiftlyS2.Shared.GameEventDefinitions;
 using SwiftlyS2.Shared.Misc;
 using SwiftlyS2.Shared.GameEvents;
 
-namespace zFaceItScoreboard7GC;
+namespace zFaceIt7MC;
 
 
 /// This is an example that shows various gameevent API.
-public partial class zFaceItScoreboard7GC
+public partial class zFaceIt7MC
 {
 
   public void InitializeGameEvents()
