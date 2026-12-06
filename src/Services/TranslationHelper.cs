@@ -1,13 +1,13 @@
 using System.Text.RegularExpressions;
 using SwiftlyS2.Shared;
 using SwiftlyS2.Shared.Players;
+using SwiftlyS2.Shared.Translation;
 
 namespace zFaceIt7MC.Services;
 
 public sealed partial class TranslationHelper : ITranslationHelper
 {
     private readonly ISwiftlyCore _core;
-    private const string DefaultPrefix = "[GOLD]7MC [SILVER]» ";
 
     [GeneratedRegex(@"\[[A-Za-z0-9_#-]+\]")]
     private static partial Regex ColorTagRegex();
@@ -23,17 +23,13 @@ public sealed partial class TranslationHelper : ITranslationHelper
             return;
 
         var localizer = _core.Translation.GetPlayerLocalizer(player);
-        var prefix = localizer["prefix"];
-        if (string.IsNullOrEmpty(prefix))
-        {
-            prefix = DefaultPrefix;
-        }
+        var prefix = ResolvePrefix(localizer);
 
         var message = args.Length > 0 ? localizer[key, args] : localizer[key];
         if (string.IsNullOrEmpty(message))
             return;
 
-        var formatted = $"{prefix}{message}";
+        var formatted = CombineWithPrefix(prefix, message);
         await player.SendMessageAsync(MessageType.Chat, formatted).ConfigureAwait(false);
     }
 
@@ -48,14 +44,53 @@ public sealed partial class TranslationHelper : ITranslationHelper
 
     public string FormatConsoleMessage(string key, params object[] args)
     {
-        var prefix = _core.Localizer["prefix"];
+        var prefix = ResolvePrefix(_core.Localizer);
+        var message = args.Length > 0 ? _core.Localizer[key, args] : _core.Localizer[key];
+        var stripped = ColorTagRegex().Replace(CombineWithPrefix(prefix, message), string.Empty);
+        return stripped.Trim();
+    }
+
+    private string ResolvePrefix(ILocalizer localizer)
+    {
+        var prefix = localizer["prefix"];
+        if (!string.IsNullOrEmpty(prefix) && !string.Equals(prefix, "prefix", StringComparison.Ordinal))
+            return prefix;
+
+        var serverPrefix = _core.Localizer["prefix"];
+        if (!string.IsNullOrEmpty(serverPrefix) && !string.Equals(serverPrefix, "prefix", StringComparison.Ordinal))
+            return serverPrefix;
+
+        return string.Empty;
+    }
+
+    private static string CombineWithPrefix(string prefix, string message)
+    {
         if (string.IsNullOrEmpty(prefix))
+            return message;
+
+        if (string.IsNullOrEmpty(message))
+            return prefix;
+
+        if (message.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return message;
+
+        return HasTrailingSpace(prefix) || char.IsWhiteSpace(message[0])
+            ? $"{prefix}{message}"
+            : $"{prefix} {message}";
+    }
+
+    private static bool HasTrailingSpace(string prefix)
+    {
+        if (char.IsWhiteSpace(prefix[^1]))
+            return true;
+
+        if (prefix.EndsWith(']'))
         {
-            prefix = DefaultPrefix;
+            var openIndex = prefix.LastIndexOf('[');
+            if (openIndex > 0 && char.IsWhiteSpace(prefix[openIndex - 1]))
+                return true;
         }
 
-        var message = args.Length > 0 ? _core.Localizer[key, args] : _core.Localizer[key];
-        var stripped = ColorTagRegex().Replace($"{prefix}{message}", string.Empty);
-        return stripped.Trim();
+        return false;
     }
 }
