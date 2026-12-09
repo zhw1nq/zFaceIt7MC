@@ -41,20 +41,30 @@ public sealed class PlayerConnectionListener
     [GameEventHandler(HookMode.Post)]
     public HookResult OnPlayerConnectFull(EventPlayerConnectFull @event)
     {
-        var player = @event.Accessor.GetPlayer("userid");
-        if (player == null || !player.IsValid || player.IsFakeClient)
-            return HookResult.Continue;
-
-        var steamId = player.SteamID;
-        var record = _dataService.GetOrCreate(steamId, defaultShowStatus: true);
-
-        if (ShouldFetch(record))
+        try
         {
-            _ = FetchAndApplyAsync(player, steamId, record.ShowFaceitLevel);
+            var player = @event.Accessor.GetPlayer("userid");
+            if (player == null || !player.IsValid || player.IsFakeClient)
+                return HookResult.Continue;
+
+            var steamId = player.SteamID;
+            if (steamId == 0)
+                return HookResult.Continue;
+
+            var record = _dataService.GetOrCreate(steamId, defaultShowStatus: true);
+
+            if (ShouldFetch(record))
+            {
+                _ = FetchAndApplyAsync(player, steamId, record.ShowFaceitLevel);
+            }
+            else
+            {
+                _scoreboardService.RefreshPlayer(player);
+            }
         }
-        else
+        catch (Exception ex)
         {
-            _scoreboardService.RefreshPlayer(player);
+            _logger.LogError(ex, "[FaceIT] Error in OnPlayerConnectFull handler.");
         }
 
         return HookResult.Continue;
@@ -63,12 +73,19 @@ public sealed class PlayerConnectionListener
     [GameEventHandler(HookMode.Post)]
     public HookResult OnPlayerDisconnect(EventPlayerDisconnect @event)
     {
-        var player = @event.Accessor.GetPlayer("userid");
-        if (player != null && !player.IsFakeClient)
+        try
         {
-            _fetchingPlayers.TryRemove(player.SteamID, out _);
-            _scoreboardService.ClearRuntimeToken(player.SteamID);
-            _dataService.MarkDirty();
+            var player = @event.Accessor.GetPlayer("userid");
+            if (player != null && player.IsValid && !player.IsFakeClient && player.SteamID > 0)
+            {
+                _fetchingPlayers.TryRemove(player.SteamID, out _);
+                _scoreboardService.ClearRuntimeToken(player.SteamID);
+                _dataService.MarkDirty();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[FaceIT] Error in OnPlayerDisconnect handler.");
         }
 
         return HookResult.Continue;

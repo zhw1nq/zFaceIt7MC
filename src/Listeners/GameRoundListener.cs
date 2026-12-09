@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using SwiftlyS2.Shared.Events;
 using SwiftlyS2.Shared.GameEventDefinitions;
 using SwiftlyS2.Shared.GameEvents;
@@ -9,19 +10,28 @@ namespace zFaceIt7MC.Listeners;
 public sealed class GameRoundListener
 {
     private readonly IScoreboardService _scoreboardService;
+    private readonly ILogger<GameRoundListener> _logger;
 
-    public GameRoundListener(IScoreboardService scoreboardService)
+    public GameRoundListener(IScoreboardService scoreboardService, ILogger<GameRoundListener> logger)
     {
         _scoreboardService = scoreboardService;
+        _logger = logger;
     }
 
     [GameEventHandler(HookMode.Post)]
     public HookResult OnPlayerSpawn(EventPlayerSpawn @event)
     {
-        var player = @event.Accessor.GetPlayer("userid");
-        if (player != null && player.IsValid && !player.IsFakeClient)
+        try
         {
-            _scoreboardService.RefreshPlayer(player);
+            var player = @event.Accessor.GetPlayer("userid");
+            if (player != null && player.IsValid && !player.IsFakeClient)
+            {
+                _scoreboardService.RefreshPlayer(player);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[FaceIT] Error in OnPlayerSpawn handler.");
         }
 
         return HookResult.Continue;
@@ -30,7 +40,14 @@ public sealed class GameRoundListener
     [GameEventHandler(HookMode.Post)]
     public HookResult OnRoundFreezeEnd(EventRoundFreezeEnd @event)
     {
-        _scoreboardService.RefreshAllPlayers();
+        try
+        {
+            _scoreboardService.RefreshAllPlayers();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "[FaceIT] Error in OnRoundFreezeEnd handler.");
+        }
         return HookResult.Continue;
     }
 

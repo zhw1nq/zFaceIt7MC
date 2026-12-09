@@ -170,8 +170,11 @@ public sealed class ScoreboardService : IScoreboardService
                 return;
 
             var controller = player.Controller;
-            var inventoryServices = controller?.InventoryServices;
-            if (inventoryServices == null)
+            if (!controller.IsValid)
+                return;
+
+            var inventoryServices = controller.InventoryServices;
+            if (inventoryServices == null || !inventoryServices.IsValid)
                 return;
 
             // Dirty Check: If slot 5 already has the target coin ID, DO NOTHING!
@@ -202,8 +205,11 @@ public sealed class ScoreboardService : IScoreboardService
                 return;
 
             var controller = player.Controller;
-            var inventoryServices = controller?.InventoryServices;
-            if (inventoryServices == null)
+            if (!controller.IsValid)
+                return;
+
+            var inventoryServices = controller.InventoryServices;
+            if (inventoryServices == null || !inventoryServices.IsValid)
                 return;
 
             if ((uint)inventoryServices.Rank[5] == 0)
