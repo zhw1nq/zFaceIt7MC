@@ -11,13 +11,7 @@ using zFaceIt7MC.Services;
 
 namespace zFaceIt7MC;
 
-[PluginMetadata(
-    Id = "zFaceIt7MC",
-    Version = "1.1.0",
-    Name = "zFaceIt7MC",
-    Author = "vhming",
-    Description = "FaceIT Scoreboard for CS2 (SwiftlyS2)"
-)]
+[PluginMetadata(Id = "zFaceIt7MC", Version = "3.5.0", Name = "zFaceIt7MC", Author = "vhming", Description = "")]
 public partial class zFaceIt7MC : BasePlugin
 {
     private ServiceProvider? _serviceProvider;
@@ -71,7 +65,7 @@ public partial class zFaceIt7MC : BasePlugin
     private void InitializeConfiguration()
     {
         Core.Configuration
-            .InitializeWithTemplate("config.jsonc", "config.template.jsonc")
+            .InitializeWithTemplate("config.jsonc", "template.jsonc")
             .Configure(builder =>
             {
                 builder.AddJsonFile("config.jsonc", optional: false, reloadOnChange: true);

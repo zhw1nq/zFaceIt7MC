@@ -63,7 +63,6 @@ public sealed class FaceitApiService : IFaceitApiService
             var sevenMc = config.SevenMcApi;
             var hasFaceitKey = !string.IsNullOrWhiteSpace(config.FaceitApiKey);
 
-            // 1. If 7mc-api is enabled, always try 7mc-api first; fallback to Official FaceIT API on failure.
             if (sevenMc != null && sevenMc.Enabled)
             {
                 _logger.LogDebug("[FaceIT] 7mc-api enabled. Querying 7mc-api for SteamID {SteamId}", steamId);
@@ -87,7 +86,6 @@ public sealed class FaceitApiService : IFaceitApiService
                 return null;
             }
 
-            // 2. Default provider: Official FaceIT API v4
             if (hasFaceitKey)
             {
                 var success = await TryFetchFromOfficialFaceitAsync(steamId, config.FaceitApiBaseUrl, config.FaceitApiKey, record, ct).ConfigureAwait(false);

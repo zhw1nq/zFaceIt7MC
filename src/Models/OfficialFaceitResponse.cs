@@ -55,19 +55,16 @@ public sealed class OfficialFaceitBanItem
 
     public bool IsActive()
     {
-        // If ends_at is empty or null, it represents a permanent ban
         if (string.IsNullOrWhiteSpace(EndsAt))
         {
             return true;
         }
 
-        // Try parse as ISO 8601 string (e.g. 2026-12-31T23:59:59Z)
         if (DateTime.TryParse(EndsAt, null, System.Globalization.DateTimeStyles.RoundtripKind, out var endsAtDate))
         {
             return endsAtDate.ToUniversalTime() > DateTime.UtcNow;
         }
 
-        // Try parse as epoch integer
         if (long.TryParse(EndsAt, out var epoch))
         {
             if (epoch == 0)
@@ -79,7 +76,6 @@ public sealed class OfficialFaceitBanItem
             return expDate > DateTime.UtcNow;
         }
 
-        // Default to active if status is unparseable
         return true;
     }
 }

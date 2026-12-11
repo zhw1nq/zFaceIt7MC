@@ -110,7 +110,6 @@ public sealed class PlayerConnectionListener
             var updatedRecord = await _apiService.FetchPlayerDataAsync(steamId, defaultShowStatus).ConfigureAwait(false);
             if (updatedRecord != null)
             {
-                // Successful fetch: persist fresh data to cache
                 _dataService.UpdatePlayer(updatedRecord);
             }
             else
@@ -119,7 +118,6 @@ public sealed class PlayerConnectionListener
                 var retryMinutes = Math.Max(1, config.RetryDelayMinutes);
                 var expiryHours = Math.Max(1, config.CacheExpiryHours);
 
-                // APIs failed! Protect existing cached data from being overwritten
                 if (_dataService.TryGetPlayer(steamId, out var existing) && existing != null && existing.LastFetch != DateTime.MinValue)
                 {
                     _logger.LogWarning("[FaceIT] APIs unreachable for SteamID {SteamId}. Keeping existing cached record (Level: {Level}). Will retry in {Minutes} minutes.", steamId, existing.FaceitLevel, retryMinutes);
@@ -133,7 +131,6 @@ public sealed class PlayerConnectionListener
                 }
             }
 
-            // Crucial: Dispatch schema mutation to Main Thread safely
             _core.Scheduler.NextTick(() =>
             {
                 if (player.IsValid)

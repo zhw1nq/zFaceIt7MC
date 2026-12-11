@@ -373,7 +373,6 @@ public sealed class FaceitLookupMenuService : IFaceitLookupMenuService
 
         if (record.IsBanned)
         {
-            // Banned players display in red without a [BANNED] tag in the list
             return (playerName, colors.Banned);
         }
 

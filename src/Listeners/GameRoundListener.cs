@@ -54,7 +54,6 @@ public sealed class GameRoundListener
     [EventListener<EventDelegates.OnMapUnload>]
     public void OnMapUnload(IOnMapUnloadEvent @event)
     {
-        // When match/map ends, clear all temporary custom token overrides
         _scoreboardService.ClearAllRuntimeTokens();
     }
 }

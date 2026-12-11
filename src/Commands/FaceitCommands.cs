@@ -143,7 +143,6 @@ public sealed class FaceitCommands
             return;
         }
 
-        // Check if clearing all: !custom-token clear-all or !custom-token all reset
         if (args[0].Equals("clear-all", StringComparison.OrdinalIgnoreCase) ||
             (args.Length > 1 && args[0].Equals("all", StringComparison.OrdinalIgnoreCase) &&
              (args[1].Equals("clear", StringComparison.OrdinalIgnoreCase) || args[1].Equals("reset", StringComparison.OrdinalIgnoreCase))))
@@ -278,10 +277,10 @@ public sealed class FaceitCommands
     private bool HasPermission(ICommandContext context, string? permission)
     {
         if (!context.IsSentByPlayer || context.Sender == null)
-            return true; // Server console always has permission
+            return true;
 
         if (string.IsNullOrWhiteSpace(permission))
-            return true; // No permission specified = permitted
+            return true;
 
         return _core.Permission.PlayerHasPermission(context.Sender.SteamID, permission);
     }

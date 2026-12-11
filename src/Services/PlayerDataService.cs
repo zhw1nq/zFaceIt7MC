@@ -106,7 +106,6 @@ public sealed class PlayerDataService : IPlayerDataService
             var snapshot = _playerCache.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
             var json = JsonSerializer.Serialize(snapshot, JsonOptions);
 
-            // Write to temporary file first, then atomically replace to prevent file corruption
             var tempPath = _dataPath + ".tmp";
             await File.WriteAllTextAsync(tempPath, json, ct).ConfigureAwait(false);
             File.Move(tempPath, _dataPath, overwrite: true);

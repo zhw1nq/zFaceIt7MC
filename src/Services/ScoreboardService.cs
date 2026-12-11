@@ -110,7 +110,6 @@ public sealed class ScoreboardService : IScoreboardService
         if (!record.ShowFaceitLevel)
             return 0;
 
-        // Check if there is a custom token override (command or config)
         var customToken = GetEffectiveToken(record.SteamId);
         if (!string.IsNullOrEmpty(customToken))
         {
@@ -144,7 +143,6 @@ public sealed class ScoreboardService : IScoreboardService
             return config.NullCoinId;
         }
 
-        // Real API data resolution
         if (record.IsBanned)
             return config.BannedCoinId;
 
@@ -177,7 +175,6 @@ public sealed class ScoreboardService : IScoreboardService
             if (inventoryServices == null || !inventoryServices.IsValid)
                 return;
 
-            // Dirty Check: If slot 5 already has the target coin ID, DO NOTHING!
             var currentCoin = (uint)inventoryServices.Rank[5];
             if (currentCoin == (uint)coinId)
                 return;

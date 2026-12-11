@@ -13,6 +13,12 @@
     <!-- Suppress transitive package vulnerability warnings (e.g. MySqlConnector from SwiftlyS2.CS2) -->
     <NuGetAudit>false</NuGetAudit>
     <NoWarn>$(NoWarn);NU1901;NU1902;NU1903;NU1904</NoWarn>
+  
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,7 +29,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.13" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.13" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.13" ExcludeAssets="runtime" PrivateAssets="all" />
-    <PackageReference Include="SwiftlyS2.CS2" Version="*" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="SwiftlyS2.CS2" Version="*-*" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,6 +42,12 @@
     <Compile Remove="examples\**\*.cs" />
     <Compile Remove="draft\**\*.cs" />
   </ItemGroup>
+  <Target Name="CleanPublishArtifacts" AfterTargets="Publish" BeforeTargets="CreateZip">
+    <ItemGroup>
+      <PublishArtifactsToDelete Include="$(PublishDir)/**/*.deps.json;$(PublishDir)/**/*.pdb;$(PublishDir)/**/*.xml" />
+    </ItemGroup>
+    <Delete Files="@(PublishArtifactsToDelete)" />
+  </Target>
 
   <Target Name="CreateZip" AfterTargets="Publish">
     <ItemGroup>
