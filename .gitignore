@@ -32,3 +32,6 @@ AI-READ-DOCS-HERE/
 .DS_Store
 Thumbs.db
 
+examples/
+example/
+release_stage/
