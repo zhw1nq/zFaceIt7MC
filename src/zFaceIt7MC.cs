@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -11,7 +11,7 @@ using zFaceIt7MC.Services;
 
 namespace zFaceIt7MC;
 
-[PluginMetadata(Id = "zFaceIt7MC", Version = "3.5.0", Name = "zFaceIt7MC", Author = "vhming", Description = "")]
+[PluginMetadata(Id = "zFaceIt7MC", Version = "3.6.0", Name = "zFaceIt7MC", Author = "vhming", Description = "")]
 public partial class zFaceIt7MC : BasePlugin
 {
     private ServiceProvider? _serviceProvider;
