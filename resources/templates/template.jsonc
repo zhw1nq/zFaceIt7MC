@@ -2,18 +2,14 @@
   "FaceIT": {
     "FaceitApiKey": "",
     "FaceitApiBaseUrl": "https://open.faceit.com/data/v4",
-
-    // If Enabled is true, tries 7mc-api first and falls back to Official FaceIT API
     "7mc-api": {
       "Enabled": false,
       "Url": "https://server.vhming.com",
       "ApiKey": "",
       "ApiKeyHeader": "API-SERVER-KEY"
     },
-
     "RequestTimeoutSeconds": 8,
     "MaxConcurrentRequests": 4,
-
     "LevelCoins": {
       "1": 1061,
       "2": 1032,
@@ -26,12 +22,9 @@
       "9": 1087,
       "10": 1017
     },
-
     "ChallengerCoinId": 1089,
     "BannedCoinId": 1018,
     "NullCoinId": 5138,
-
-    // Exclusive tokens assigned only via !custom-token or CustomTokenOverrides
     "CustomTokens": {
       "lycaon": {
         "Id": 1016,
@@ -50,16 +43,12 @@
         "Name": "tniM PIN"
       }
     },
-
     "EnableToggleCommand": false,
     "EnableLookupCommand": true,
-    // Empty = allow everyone
     "LookupPermission": "",
-    // Valid range: 1-5
     "LookupMenuMaxVisibleItems": 5,
     "LookupMenuPlaySound": true,
     "LookupRefreshCooldownSeconds": 900,
-
     "LookupColors": {
       "Level1": "#CCCCCC",
       "Level2": "#1CE400",
@@ -75,16 +64,13 @@
       "Banned": "#FE1F00",
       "Unranked": "#808080"
     },
-
     "CustomTokenPermission": "admin.faceit.customtoken",
-    // Values: "1".."10", "challenger", "ban", "null", or key from CustomTokens
     "CustomTokenOverrides": {
       "76561199801916052": "tnim",
       "76561199048943334": "ellen",
       "76561198258827919": "lycaon",
       "76561199142396693": "thuys"
     },
-
     "CacheExpiryHours": 24,
     "RetryDelayMinutes": 5,
     "AutoSaveIntervalSeconds": 120,
