@@ -11,7 +11,7 @@ using zFaceIt7MC.Services;
 
 namespace zFaceIt7MC;
 
-[PluginMetadata(Id = "zFaceIt7MC", Version = "4.0.0", Name = "zFaceIt7MC", Author = "vhming", Description = "")]
+[PluginMetadata(Id = "zFaceIt7MC", Version = "4.1.0", Name = "zFaceIt7MC", Author = "vhming", Description = "")]
 public partial class zFaceIt7MC : BasePlugin
 {
     private ServiceProvider? _serviceProvider;
